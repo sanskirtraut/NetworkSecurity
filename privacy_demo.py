@@ -3,8 +3,6 @@
 """
 Privacy and Secure Communication -- Interactive Demo
 CSC 4227 / 6227 * Spring 2026
-
-Covers (one module per example from the report):
   1. Metadata Leakage in Encrypted Traffic
   2. Secure Messaging -- Signal / Double Ratchet simulation
   3. Privacy Weaknesses in Network Protocols
