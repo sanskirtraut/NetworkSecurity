@@ -1,0 +1,179 @@
+# Privacy and Secure Communication — Demo
+
+**CSC 4227 / 6227 · Network Security · Spring 2026**
+
+Interactive command-line demo that illustrates four privacy threat categories
+from the course report, each covering the three required components:
+privacy goals & adversary capabilities, technical mechanisms, and residual risks.
+
+---
+
+## Requirements
+
+- Python 3.8 or later (no third-party packages)
+- Works on Windows, macOS, and Linux
+
+Verify your Python version:
+
+```
+python --version
+```
+
+---
+
+## How to Run
+
+```
+python privacy_demo.py
+```
+
+A menu appears — enter a number to run one module or `a` to run all four:
+
+```
++-- Select a module -----------------------------------------------+
+|  [1] Metadata Leakage in Encrypted Traffic                       |
+|  [2] Secure Messaging  (Signal / Double Ratchet)                 |
+|  [3] Privacy Weaknesses in Network Protocols                     |
+|  [4] Traffic Analysis Attacks                                    |
+|  [a] Run ALL modules in sequence                                 |
+|  [q] Quit                                                        |
++------------------------------------------------------------------+
+```
+
+Each module pauses at key steps — press **Enter** to advance.
+
+---
+
+## Modules
+
+### Module 1 — Metadata Leakage in Encrypted Traffic
+
+**Privacy goal:** Traffic-Flow Confidentiality  
+**Adversary:** Passive Eavesdropper (ISP, on-path observer)
+
+Shows the same medical-portal HTTPS request captured at three protection levels:
+
+| Scenario | What the eavesdropper sees |
+|---|---|
+| Plain HTTP/1.1 | Full payload — cookies, auth token, patient ID, Referer |
+| TLS 1.2 | Payload encrypted, but SNI and DNS query still plaintext |
+| TLS 1.3 + ECH + DoH | SNI and DNS encrypted; packet size and timing still visible |
+
+Ends with a live packet-size fingerprinting demonstration: three encrypted
+HTTPS sessions identified by flow-size patterns alone — no decryption needed.
+
+**Residual risk:** Global traffic correlation and timing side-channels survive
+even with full ECH + DoH deployment (rated HIGH).
+
+---
+
+### Module 2 — Secure Messaging (Signal / Double Ratchet)
+
+**Privacy goal:** Confidentiality, Forward Secrecy, Break-in Recovery, Deniability  
+**Adversary:** Compromised Server, Passive Eavesdropper
+
+Runs a working cryptographic simulation:
+
+1. **X3DH key agreement** — combines identity, signed pre-key, and ephemeral keys
+   to derive a shared root key; demonstrates mutual authentication.
+2. **Double Ratchet messaging** — Alice encrypts three messages with per-message
+   derived keys; Bob decrypts correctly; each key is deleted after use.
+3. **Forward secrecy demo** — adversary seizes Bob's device after delivery;
+   old keys are gone, past messages are unrecoverable.
+4. **Break-in recovery** — a new DH ratchet step produces fresh keys the
+   adversary cannot predict, healing the chain after compromise.
+
+**Residual risk:** Protocol strength is irrelevant once the endpoint itself is
+compromised; regulatory pressure on E2EE is rated HIGH.
+
+---
+
+### Module 3 — Privacy Weaknesses in Network Protocols
+
+**Privacy goal:** Identity Anonymity, Unlinkability, Data Confidentiality  
+**Adversary:** Passive Eavesdropper, ISP
+
+Protocol-by-protocol analysis with live-generated packet examples:
+
+| Protocol | Risk | What Leaks | Mitigation |
+|---|---|---|---|
+| DNS (plaintext) | HIGH | Every domain resolved | DoH (RFC 8484), DoT (RFC 7858) |
+| HTTP/1.1 | HIGH | Cookies, tokens, Referer | HTTPS + HSTS preload |
+| IPv6 SLAAC / EUI-64 | MED | MAC address in IP address | RFC 8981 Privacy Extensions |
+| TLS 1.2 SNI | MED | Target hostname pre-handshake | TLS 1.3 + ECH |
+| SMTP headers | MED | Sender IP, subject line | STARTTLS/DANE, PGP/S-MIME |
+
+---
+
+### Module 4 — Traffic Analysis Attacks
+
+**Privacy goal:** Traffic-Flow Confidentiality, Unobservability  
+**Adversary:** Traffic Analyst (passive — no decryption, statistical inference only)
+
+Demonstrates that perfect encryption cannot prevent traffic analysis:
+
+1. **Fingerprint database** — builds site profiles from synthetic encrypted flows
+   (Netflix, Medical, Banking, News, Social media); zero bytes decrypted.
+2. **Website fingerprinting** — classifies unknown encrypted flows by site type
+   using normalised flow features (mean size, stdev, max, large-packet ratio).
+3. **Traffic padding defence** — pads all packets to maximum size and re-runs
+   the classifier, showing how padding degrades size-based attacks.
+4. **Keystroke timing attack** — captures per-keystroke SSH packet delays and
+   shows how typed words can be inferred statistically.
+5. **Consolidated risk matrix** — all seven threat areas with residual risk
+   level (HIGH / MED / LOW) and key trade-offs after best-practice mitigations.
+
+**Residual risk:** Global flow correlation has no practical full defence at scale
+(rated HIGH); deep-learning classifiers remain effective even against padding.
+
+---
+
+## Visualisations
+
+Charts are generated by `generate_charts.py` from live demo measurements — run `python generate_charts.py` to regenerate them at any time.
+
+| Chart | Description |
+|---|---|
+| ![Mean packet size by site type](chart1_packet_size.png) | **Figure 1** — Mean packet size ± std dev across five site categories (encrypted HTTPS, no decryption) |
+| ![Large-packet ratio per site](chart2_large_packet_pie.png) | **Figure 2** — Proportion of packets > 800 B per site; Netflix 80% vs. Medical/Banking 10% |
+| ![Fingerprinting accuracy before and after padding](chart3_classifier_accuracy.png) | **Figure 3** — Website fingerprinting accuracy before padding (100%) vs. after constant-size padding (20%) |
+| ![Bandwidth overhead of padding by site](chart4_bandwidth_overhead.png) | **Figure 4** — Flow volume and bandwidth overhead (%) of constant-size padding per site type |
+| ![SSH keystroke timing for password](chart5_keystroke_timing.png) | **Figure 5** — Inter-keystroke delays (ms) for typing "password" over SSH; each character = one 52-byte packet |
+| ![Residual risk matrix](chart6_risk_matrix.png) | **Figure 6** — Residual risk (HIGH / MED / LOW) across 7 threat areas after best-practice mitigations |
+
+---
+
+## Project Files
+
+| File | Description |
+|---|---|
+| `privacy_demo.py` | Interactive demo — main program, run this |
+| `Privacy_Essay.md` | 5-page academic essay with embedded charts and measurements |
+| `generate_charts.py` | Generates all 6 PNG charts from demo data (`pip install matplotlib` required) |
+| `generate_privacy_doc.py` | Generates the formatted PDF report |
+| `Privacy_and_Secure_Communication.pdf` | Pre-built PDF report |
+| `chart1_packet_size.png` | Mean packet size by site type |
+| `chart2_large_packet_pie.png` | Large-packet ratio per site (pie charts) |
+| `chart3_classifier_accuracy.png` | Fingerprinting accuracy before/after padding |
+| `chart4_bandwidth_overhead.png` | Bandwidth overhead of constant-size padding |
+| `chart5_keystroke_timing.png` | SSH keystroke timing for "password" |
+| `chart6_risk_matrix.png` | Consolidated residual risk matrix |
+
+---
+
+## Framework
+
+
+
+- **CIA Triad extended** — Confidentiality, Integrity, Availability plus
+  Traffic-Flow Confidentiality, Identity Anonymity, Unlinkability, Unobservability,
+  Non-repudiation
+- **OSI X.800** — passive vs. active attack classification; security services
+- **Threat Modeling** — adversaries classified by position, capability, and goal
+- **Six Secure Design Principles** — Least Privilege, Fail-safe Defaults,
+  Simplicity, Complete Mediation, Open Design, Separation of Privilege
+
+---
+
+*CSC 4227/6227 Network Security · Spring 2026*  
+*Based on: Stallings, W. (2014) and Kaufman et al. (2022)*
